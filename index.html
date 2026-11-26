@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stan Academy</title>
+  <meta name="description" content="Un quiz K-pop coloré et plein d'émotions : teste tes connaissances et découvre ton profil d'idol." />
+  <!-- Icônes et installation sur l'écran d'accueil -->
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#2a1748" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="Stan Academy" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-stick="pink">
+  <!-- Fond animé : blobs en dégradé + vagues -->
+  <div class="bg" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="blob b4"></div>
+    <svg class="waves" viewBox="0 0 1440 320" preserveAspectRatio="none">
+      <path class="wave w1" d="M0,224 C240,288 480,128 720,160 C960,192 1200,320 1440,256 L1440,320 L0,320 Z" />
+      <path class="wave w2" d="M0,272 C300,208 520,320 760,272 C1000,224 1220,192 1440,240 L1440,320 L0,320 Z" />
+    </svg>
+    <div class="floaters"></div>
+  </div>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true" title="Activer / couper le son">
+    <span class="on">🔊</span><span class="off">🔇</span>
+  </button>
+
+  <main class="app">
+    <!-- ============ ÉCRAN D'ACCUEIL ============ -->
+    <section class="screen screen-start is-active" id="screenStart" aria-labelledby="startTitle">
+      <div class="hero-card tilt">
+        <div class="hero-badge">✨ Le quiz K-pop · Promo 2026 ✨</div>
+        <h1 id="startTitle" class="hero-title">
+          <span class="t1">STAN</span>
+          <span class="t2">Academy</span>
+        </h1>
+        <p class="hero-sub">Fan absolu·e ou simple touriste du fandom ?<br />12 questions, un chrono, et un verdict <strong>sans pitié</strong> (mais plein d'amour 💖).</p>
+
+        <form class="start-form" id="startForm" autocomplete="off">
+          <label class="field">
+            <span class="field-label">Ton pseudo de stan</span>
+            <input id="playerName" name="playerName" type="text" maxlength="16" placeholder="ex : Minji_Lover" />
+          </label>
+
+          <fieldset class="sticks">
+            <legend class="field-label">Choisis la couleur de ton lightstick</legend>
+            <div class="stick-row">
+              <label class="stick" style="--c:#ff4fa3"><input type="radio" name="stick" value="pink" checked /><span></span><em>Rose</em></label>
+              <label class="stick" style="--c:#8b5cf6"><input type="radio" name="stick" value="purple" /><span></span><em>Violet</em></label>
+              <label class="stick" style="--c:#06b6d4"><input type="radio" name="stick" value="cyan" /><span></span><em>Cyan</em></label>
+              <label class="stick" style="--c:#f59e0b"><input type="radio" name="stick" value="gold" /><span></span><em>Or</em></label>
+              <label class="stick" style="--c:#22c55e"><input type="radio" name="stick" value="mint" /><span></span><em>Menthe</em></label>
+            </div>
+          </fieldset>
+
+          <button class="btn btn-big" type="submit">
+            <span>Lancer le comeback</span> <span class="btn-emoji">🚀</span>
+          </button>
+        </form>
+
+        <ul class="rules">
+          <li><b>⏱️</b> 20 s par question</li>
+          <li><b>🔥</b> Les combos multiplient tes points</li>
+          <li><b>🪄</b> Un joker 50/50 par partie</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ ÉCRAN QUESTION ============ -->
+    <section class="screen screen-quiz" id="screenQuiz" aria-live="polite">
+      <header class="hud">
+        <div class="hud-left">
+          <div class="mascot" id="mascot" aria-hidden="true">🐰</div>
+          <div>
+            <div class="hud-count"><span id="qIndex">1</span><small>/<span id="qTotal">12</span></small></div>
+            <div class="hud-label">Question</div>
+          </div>
+        </div>
+
+        <div class="timer" id="timer" aria-label="Temps restant">
+          <svg viewBox="0 0 120 120">
+            <circle class="timer-track" cx="60" cy="60" r="52" />
+            <circle class="timer-fill" id="timerFill" cx="60" cy="60" r="52" />
+          </svg>
+          <span id="timerText">20</span>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-stats">
+            <div class="score-pill"><span id="scoreText">0</span><small>pts</small></div>
+            <div class="combo" id="combo"><span class="flame">🔥</span>x<span id="comboText">0</span></div>
+          </div>
+          <div class="lightstick" id="lightstick" data-level="0" title="Ton lightstick brille plus fort à chaque combo">
+            <span class="ls-bulb"></span>
+            <span class="ls-handle"></span>
+          </div>
+        </div>
+      </header>
+
+      <div class="progress" aria-hidden="true">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <article class="question-card" id="questionCard">
+        <div class="q-chips">
+          <div class="q-chip" id="qCategory">Hits</div>
+          <div class="q-type" id="qType" hidden></div>
+        </div>
+        <div class="q-emoji" id="qEmoji">💥</div>
+        <h2 class="q-text" id="qText">Question ?</h2>
+      </article>
+
+      <div class="answers" id="answers"></div>
+
+      <div class="quiz-tools">
+        <button class="btn btn-ghost" id="jokerBtn" type="button">🪄 Joker 50/50</button>
+        <span class="kbd-hint">Astuce : touches <kbd>1</kbd>–<kbd>4</kbd>, ou <kbd>V</kbd> / <kbd>F</kbd></span>
+      </div>
+
+      <!-- Panneau de feedback -->
+      <div class="feedback" id="feedback" role="status">
+        <div class="feedback-inner">
+          <div class="fb-emoji" id="fbEmoji">🔥</div>
+          <div class="fb-body">
+            <h3 class="fb-title" id="fbTitle">Daebak !</h3>
+            <p class="fb-points" id="fbPoints">+150 pts</p>
+            <p class="fb-fact" id="fbFact"></p>
+          </div>
+          <button class="btn" id="nextBtn" type="button">Suivant <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ÉCRAN RÉSULTAT ============ -->
+    <section class="screen screen-result" id="screenResult" aria-labelledby="resultTitle">
+      <div class="result-hero tilt" id="resultHero">
+        <div class="result-sparkles" aria-hidden="true">✦ ✧ ✦</div>
+        <p class="result-kicker">Verdict officiel du jury pour <strong id="rName">toi</strong></p>
+        <div class="result-avatar" id="rAvatar">👑</div>
+        <h2 class="result-title" id="resultTitle">Titre</h2>
+        <p class="result-desc" id="rDesc"></p>
+
+        <div class="idol-card">
+          <div class="idol-row"><span>🎤 Nom de scène</span><strong id="rStage"></strong></div>
+          <div class="idol-row"><span>💃 Position</span><strong id="rPosition"></strong></div>
+          <div class="idol-row"><span>🎬 Concept du prochain comeback</span><strong id="rConcept"></strong></div>
+          <div class="idol-row"><span>💌 Nom de ton fandom</span><strong id="rFandom"></strong></div>
+          <div class="idol-row idol-row-stack"><span>🔦 Ton lightstick</span><strong id="rStick"></strong></div>
+        </div>
+      </div>
+
+      <h3 class="section-title">📋 Ta fiche de synthèse</h3>
+      <div class="stats">
+        <div class="stat stat-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-track" cx="60" cy="60" r="50" />
+            <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="50" />
+          </svg>
+          <div class="ring-label"><strong id="sPercent">0%</strong><small>réussite</small></div>
+        </div>
+        <div class="stat"><span class="stat-emoji">🏆</span><strong id="sScore">0</strong><small>points</small></div>
+        <div class="stat"><span class="stat-emoji">✅</span><strong id="sCorrect">0/12</strong><small>bonnes réponses</small></div>
+        <div class="stat"><span class="stat-emoji">🔥</span><strong id="sStreak">0</strong><small>meilleur combo</small></div>
+        <div class="stat"><span class="stat-emoji">⚡</span><strong id="sFastest">–</strong><small>réponse la plus rapide</small></div>
+        <div class="stat"><span class="stat-emoji">⏱️</span><strong id="sAvg">–</strong><small>temps moyen</small></div>
+        <div class="stat"><span class="stat-emoji">🪄</span><strong id="sJoker">–</strong><small>joker 50/50</small></div>
+      </div>
+
+      <div class="cats" id="catBars"></div>
+
+      <h3 class="section-title">🔁 Le replay de ta performance</h3>
+      <ol class="recap" id="recap"></ol>
+
+      <div class="result-actions">
+        <button class="btn btn-big" id="replayBtn" type="button">Rejouer 🔄</button>
+        <button class="btn btn-ghost" id="shareBtn" type="button">Copier mon résultat 📋</button>
+      </div>
+      <p class="toast" id="toast" role="status"></p>
+    </section>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
